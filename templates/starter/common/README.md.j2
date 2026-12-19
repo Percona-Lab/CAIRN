@@ -6,33 +6,17 @@
 
 <% if language == "python" %>
 ```bash
-uv venv && uv pip install -e .
-.venv/bin/<< project_slug >>-mcp
+uv sync
+uv run python -m << package_name >>.mcp_server   # stdio; Ctrl-C to stop
 ```
 <% else %>
 ```bash
 npm install
-node src/mcp-server.js
+npm run build && node dist/mcp-server.js
 ```
 <% endif %>
 
-## MCP Client Configuration
-
-Add to your MCP client config:
-
-```json
-{
-  "<< project_slug >>": {
-<% if language == "python" %>
-    "command": "/path/to/<< project_slug >>/.venv/bin/python",
-    "args": ["-m", "<< package_name >>.mcp_server"]
-<% else %>
-    "command": "node",
-    "args": ["/path/to/<< project_slug >>/src/mcp-server.js"]
-<% endif %>
-  }
-}
-```
+<% include "_partials/readme_clients.md.j2" %>
 
 ## Adding tools
 
