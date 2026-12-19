@@ -4,7 +4,8 @@ import os
 import stat
 from pathlib import Path
 
-from cairn.prompts import c, info, warn, BOLD, DIM, NC
+from cairn import __version__
+from cairn.prompts import c, BOLD, DIM, NC
 from cairn.template_engine import create_env, render_template, TEMPLATES_DIR
 
 
@@ -41,6 +42,7 @@ def scaffold(config: dict, output_dir: Path) -> None:
       3. templates/{type}/{language}/   — type + language specific
     """
     env = create_env()
+    config = {**config, "cairn_version": __version__}
     project_type = config["project_type"]
     language = config["language"]
 
