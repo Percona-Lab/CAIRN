@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-19)
 
 Fixes from the December 2026 audit (done while building Percona-Lab/MARMOT).
 Every finding was checked against the code, the live registries and each
