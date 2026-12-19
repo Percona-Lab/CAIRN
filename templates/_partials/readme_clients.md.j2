@@ -1,0 +1,55 @@
+## Connect an AI client
+
+Use absolute paths: MCP clients start servers with a minimal PATH. Only
+`DOTENV_PATH` goes in client config; credentials stay in `.env` (mode 600).
+
+<% if language == "python" %>
+```bash
+cd /path/to/<< project_slug >>
+UV="$(command -v uv)"; DIR="$PWD"
+```
+
+- **Claude Code:** `claude mcp add --scope user --env DOTENV_PATH="$DIR/.env" --transport stdio << project_slug >> -- "$UV" run --directory "$DIR" python -m << package_name >>.mcp_server`
+- **OpenAI Codex:** `codex mcp add << project_slug >> --env DOTENV_PATH="$DIR/.env" -- "$UV" run --directory "$DIR" python -m << package_name >>.mcp_server`
+- **Claude Desktop, GitHub Copilot (`~/.copilot/mcp-config.json`), Cursor (`~/.cursor/mcp.json`):** add under `"mcpServers"`:
+
+```json
+"<< project_slug >>": {
+  "command": "/absolute/path/to/uv",
+  "args": ["run", "--directory", "/absolute/path/to/<< project_slug >>", "python", "-m", "<< package_name >>.mcp_server"],
+  "env": {"DOTENV_PATH": "/absolute/path/to/<< project_slug >>/.env"}
+}
+```
+
+### Serving over HTTP / HTTPS
+
+```bash
+uv run python -m << package_name >>.mcp_server --http                # http://127.0.0.1:8000/mcp, localhost only
+uv run python -m << package_name >>.mcp_server --new-token           # writes MCP_HTTP_TOKEN to .env, never printed
+uv run python -m << package_name >>.mcp_server --https --host 0.0.0.0 \
+  --cert fullchain.pem --key privkey.pem --public-name mcp.example.com
+```
+
+Off localhost the server requires TLS, the bearer token and `--public-name`.
+Remote-only clients (Grok API, claude.ai connectors) need this mode.
+
+To use a shared remote server instead of local credentials, set
+`REMOTE_MCP_URL=https://host/mcp` and `REMOTE_MCP_TOKEN=...` in `.env`.
+<% else %>
+```bash
+cd /path/to/<< project_slug >> && npm install && npm run build
+NODE="$(command -v node)"; DIR="$PWD"
+```
+
+- **Claude Code:** `claude mcp add --scope user --env DOTENV_PATH="$DIR/.env" --transport stdio << project_slug >> -- "$NODE" "$DIR/dist/mcp-server.js"`
+- **OpenAI Codex:** `codex mcp add << project_slug >> --env DOTENV_PATH="$DIR/.env" -- "$NODE" "$DIR/dist/mcp-server.js"`
+- **Claude Desktop, GitHub Copilot (`~/.copilot/mcp-config.json`), Cursor (`~/.cursor/mcp.json`):** add under `"mcpServers"`:
+
+```json
+"<< project_slug >>": {
+  "command": "/absolute/path/to/node",
+  "args": ["/absolute/path/to/<< project_slug >>/dist/mcp-server.js"],
+  "env": {"DOTENV_PATH": "/absolute/path/to/<< project_slug >>/.env"}
+}
+```
+<% endif %>

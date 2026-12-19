@@ -1,9 +1,13 @@
 name: Publish to PyPI
 
+# Manual only: publishing needs an explicit decision by a maintainer.
+# The PyPI name 'cairn-mcp' belongs to an unrelated project (github.com/cybort360/cairn), so this job cannot publish under that name. Pick and register a name before running it; until then install from git: uvx --from git+https://github.com/Percona-Lab/CAIRN@vX.Y.Z cairn
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'publish' to publish to PyPI"
+        required: true
 
 permissions:
   id-token: write  # for trusted publishing
@@ -11,6 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    if: inputs.confirm == 'publish'
     steps:
       - uses: actions/checkout@v4
 

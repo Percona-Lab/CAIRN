@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Versions and install links agree
+        run: python3 scripts/check_versions.py
+      - name: Skill frontmatter, size and links
+        run: python3 scripts/check_skill.py
+      - name: Unit tests
+        run: uv run --with pytest pytest -q tests
+
+  smoke:
+    # Scaffold every project type in both languages, install it, start it
+    # over stdio, run initialize + tools/list, and call one tool.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        type: [starter, api-integration, doc-search]
+        language: [python, nodejs]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        if: matrix.language == 'nodejs'
+        with:
+          node-version: "20"
+      - run: scripts/ci_smoke.sh ${{ matrix.type }} ${{ matrix.language }}
+
+  smoke-extra:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [http, add-server]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: scripts/ci_smoke.sh ${{ matrix.mode }}

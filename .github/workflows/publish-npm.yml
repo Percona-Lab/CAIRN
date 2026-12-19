@@ -1,13 +1,18 @@
 name: Publish to npm
 
+# Manual only: publishing needs an explicit decision by a maintainer.
+# The npm package runs the CLI from the git tag that matches its version, so tag the release first.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type 'publish' to publish to npm"
+        required: true
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    if: inputs.confirm == 'publish'
     defaults:
       run:
         working-directory: npm-wrapper

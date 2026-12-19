@@ -1,15 +1,25 @@
 #!/usr/bin/env node
 /**
- * easymcp npm wrapper
+ * CAIRN npm wrapper
  *
  * Thin bridge so Node.js users can run: npx easymcp init
  *
- * This installs uv (if needed) and delegates to the Python CLI:
- *   uvx easymcp <args>
+ * This installs uv (if needed) and delegates to the Python CLI, pinned to
+ * the git tag that matches this package's version:
+ *   uvx --from git+https://github.com/Percona-Lab/CAIRN@v<version> cairn <args>
+ *
+ * It must NOT run `uvx easymcp` or `uvx cairn-mcp`: those PyPI names belong
+ * to unrelated projects.
  */
 
 import { execSync, spawnSync } from "child_process";
+import { readFileSync } from "fs";
 import { platform } from "os";
+
+const { version } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8")
+);
+const CAIRN_SOURCE = `git+https://github.com/Percona-Lab/CAIRN@v${version}`;
 
 function hasCommand(cmd) {
   try {
@@ -61,9 +71,9 @@ if (!hasCommand("uv")) {
   installUv();
 }
 
-// Forward all arguments to uvx easymcp
+// Forward all arguments to the CAIRN CLI at the matching tag
 const args = process.argv.slice(2);
-const result = spawnSync("uvx", ["easymcp", ...args], {
+const result = spawnSync("uvx", ["--from", CAIRN_SOURCE, "cairn", ...args], {
   stdio: "inherit",
   env: process.env,
 });

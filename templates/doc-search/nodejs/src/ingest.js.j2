@@ -30,6 +30,9 @@ config({ path: envPath });
 const DATA_DIR = resolve(process.env.DATA_DIR || "data");
 const REPOS_DIR = join(DATA_DIR, "repos");
 const CHROMA_DIR = join(DATA_DIR, "chroma");
+// The chromadb JS client talks to a Chroma server; it cannot open CHROMA_DIR itself.
+// Start one with: uvx --from chromadb chroma run --path data/chroma
+const CHROMA_URL = process.env.CHROMA_URL || "http://localhost:8000";
 const COLLECTION_NAME = "<< project_slug >>_docs";
 const FILES_MARKER = join(DATA_DIR, ".last_ingest_files.json");
 const MAX_CHUNK_CHARS = 4000;
@@ -210,7 +213,7 @@ function bar(current, total, width = 35) {
 // ---------------------------------------------------------------------------
 
 async function getCollection(create = false) {
-  const client = new ChromaClient({ path: CHROMA_DIR });
+  const client = new ChromaClient({ path: CHROMA_URL });
   if (create) {
     return client.getOrCreateCollection({
       name: COLLECTION_NAME,

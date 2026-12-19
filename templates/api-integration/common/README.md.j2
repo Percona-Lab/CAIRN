@@ -8,7 +8,7 @@
 |------|-----------|
 | Claude Desktop | MCP server (auto-configured by installer) |
 | Claude Code | MCP server (auto-configured by installer) |
-| Cursor | MCP config |
+| OpenAI Codex, GitHub Copilot, Cursor | MCP config (see below) |
 | Any MCP client | `<< package_name >>.mcp_server` / `src/mcp-server.js` |
 
 ## Quick start
@@ -16,11 +16,11 @@
 1. Clone this repo
 2. Copy `.env.example` to `.env` and fill in your credentials
 <% if language == "python" %>
-3. Install: `uv venv && uv pip install -e .`
-4. Run: `.venv/bin/<< project_slug >>-mcp`
+3. Install: `uv sync`
+4. Run: `uv run python -m << package_name >>.mcp_server` (stdio)
 <% else %>
-3. Install: `npm install`
-4. Run: `node src/mcp-server.js`
+3. Install: `npm install && npm run build`
+4. Run: `node dist/mcp-server.js`
 <% endif %>
 
 ## MCP Tools
@@ -40,26 +40,7 @@ cp .env.example .env
 # Edit .env with your API credentials
 ```
 
-## MCP Client Configuration
-
-Add to your MCP client config:
-
-```json
-{
-  "<< project_slug >>": {
-<% if language == "python" %>
-    "command": "/path/to/<< project_slug >>/.venv/bin/python",
-    "args": ["-m", "<< package_name >>.mcp_server"],
-<% else %>
-    "command": "node",
-    "args": ["/path/to/<< project_slug >>/src/mcp-server.js"],
-<% endif %>
-    "env": {
-      "DOTENV_PATH": "/path/to/<< project_slug >>/.env"
-    }
-  }
-}
-```
+<% include "_partials/readme_clients.md.j2" %>
 
 ## License
 

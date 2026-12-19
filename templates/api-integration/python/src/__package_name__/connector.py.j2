@@ -6,19 +6,19 @@ Each public method maps to one MCP tool.
 """
 
 import logging
+import os
 from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
-import os
 
+# Same DOTENV_PATH rule as mcp_server.py, so the connector also works on its own.
 _pkg_dir = Path(__file__).resolve().parent.parent.parent
-for _candidate in [Path.cwd() / ".env", _pkg_dir / ".env"]:
+_dotenv = os.getenv("DOTENV_PATH")
+for _candidate in ([Path(_dotenv)] if _dotenv else []) + [Path.cwd() / ".env", _pkg_dir / ".env"]:
     if _candidate.is_file():
         load_dotenv(_candidate)
         break
-else:
-    load_dotenv()
 
 log = logging.getLogger(__name__)
 

@@ -3,41 +3,18 @@
 
 Exposes search and document retrieval as MCP tools,
 consumable by Claude Desktop, Claude Code, Cursor, or any MCP client.
-Supports remote proxy mode via REMOTE_SSE_URL for shared server access.
+Supports remote proxy mode via REMOTE_MCP_URL for shared server access.
 """
 
-import os
-import logging
+<% include "_partials/python_runtime.py.j2" %>
+
 import threading
 import time
-from pathlib import Path
 
 import chromadb
-from dotenv import load_dotenv
-from fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
-# ── Credential loading (DOTENV_PATH pattern) ──────────────────────
-_pkg_dir = Path(__file__).resolve().parent.parent.parent  # repo root
-_env_dir = Path.cwd()  # default; updated if we find an actual .env
-_dotenv_path = os.getenv("DOTENV_PATH", "")
-
-if _dotenv_path and Path(_dotenv_path).is_file():
-    _env_dir = Path(_dotenv_path).parent
-    load_dotenv(Path(_dotenv_path))
-else:
-    for _candidate in [Path.cwd() / ".env", _pkg_dir / ".env"]:
-        if _candidate.is_file():
-            _env_dir = _candidate.parent
-            load_dotenv(_candidate)
-            break
-    else:
-        load_dotenv()
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-)
-log = logging.getLogger(__name__)
+_env_dir = DOTENV_FILE.parent
 
 # ---------------------------------------------------------------------------
 # Configuration (shared with ingest.py / server.py)
@@ -54,54 +31,12 @@ REFRESH_DAYS = int(os.getenv("REFRESH_DAYS", "<< refresh_days >>"))
 LAST_INGEST_FILE = DATA_DIR / ".last_ingest"
 
 
-# ---------------------------------------------------------------------------
-# Remote proxy mode
-# ---------------------------------------------------------------------------
-# When REMOTE_SSE_URL is set, tool calls are forwarded to a remote MCP
-# server via SSE. This lets the server start instantly (tools register)
-# even when off network — connection is attempted lazily per tool call.
-
-_REMOTE_SSE_URL = os.getenv("REMOTE_SSE_URL")
-
 _NOT_CONFIGURED_MSG = (
     "**<< project_name >> not configured.** Run the installer to set up:\n"
     "```\n"
     "curl -fsSL https://raw.githubusercontent.com/<< github_repo_url | replace('https://github.com/', '') >>/main/install-<< project_slug >> | bash\n"
     "```\n"
 )
-
-_REMOTE_UNREACHABLE_MSG = (
-    "**Cannot reach the remote << project_name >> server.** Check your network connection and try again.\n\n"
-    "_If you need offline access, re-run the installer and choose Local mode._"
-)
-
-
-async def _call_remote(tool_name: str, arguments: dict) -> str:
-    """Forward a tool call to the remote MCP server via SSE."""
-    from mcp.client.sse import sse_client
-    from mcp import ClientSession
-
-    try:
-        async with sse_client(url=_REMOTE_SSE_URL) as (read_stream, write_stream):
-            async with ClientSession(read_stream, write_stream) as session:
-                await session.initialize()
-                result = await session.call_tool(tool_name, arguments)
-                if result.content:
-                    parts = [
-                        block.text for block in result.content
-                        if hasattr(block, "text")
-                    ]
-                    return "\n".join(parts) if parts else "No results."
-                return "No results returned."
-    except Exception as e:
-        msg = str(e).lower()
-        if any(k in msg for k in [
-            "nodename", "connecterror", "connect error",
-            "timed out", "connection refused", "unreachable",
-            "name or service not known", "no route to host",
-        ]):
-            return _REMOTE_UNREACHABLE_MSG
-        return f"**Remote query failed:** {type(e).__name__}: {e}"
 
 
 def _local_configured() -> bool:
@@ -154,7 +89,7 @@ def _maybe_refresh():
 # ---------------------------------------------------------------------------
 # MCP Server
 # ---------------------------------------------------------------------------
-mcp = FastMCP(
+mcp = MCPServer(
     "<< project_name >>",
     instructions="Search and retrieve documentation indexed by << project_name >>. "
     "Use this when you need accurate, up-to-date information from the "
@@ -181,7 +116,7 @@ async def search_docs(query: str, top_k: int = 5) -> str:
         top_k: Number of results to return (1-20, default 5).
     """
     if not _local_configured():
-        if _REMOTE_SSE_URL:
+        if _REMOTE_URL:
             return await _call_remote("search_docs", {"query": query, "top_k": top_k})
         return _NOT_CONFIGURED_MSG
 
@@ -240,7 +175,7 @@ async def get_doc(repo: str, path: str) -> str:
         path: File path within the repo, e.g. 'docs/getting-started.md'.
     """
     if not _local_configured():
-        if _REMOTE_SSE_URL:
+        if _REMOTE_URL:
             return await _call_remote("get_doc", {"repo": repo, "path": path})
         return _NOT_CONFIGURED_MSG
 
@@ -267,8 +202,7 @@ async def get_doc(repo: str, path: str) -> str:
 
 def main():
     """CLI entrypoint for << project_slug >>-mcp."""
-    _maybe_refresh()
-    mcp.run()
+    run_cli(mcp, before_serve=_maybe_refresh)
 
 
 if __name__ == "__main__":

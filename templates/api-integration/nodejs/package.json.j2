@@ -5,7 +5,7 @@
   "type": "module",
   "license": "<< license >>",
   "scripts": {
-    "build": "esbuild src/mcp-server.js --bundle --platform=node --target=node18 --format=esm --outfile=dist/mcp-server.js",
+    "build": "esbuild src/mcp-server.js --bundle --platform=node --target=node20 --format=esm --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\" --outfile=dist/mcp-server.js",
     "mcp": "node dist/mcp-server.js",
     "dev": "node src/mcp-server.js"
   },
@@ -16,14 +16,13 @@
     "dist"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "dotenv": "^16.4.0",
-    "node-fetch": "^3.3.0"
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "dotenv": "^16.4.0"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.28.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

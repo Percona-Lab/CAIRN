@@ -2,84 +2,21 @@
 << project_name >> — MCP Server
 
 Exposes << service_name >> API operations as MCP tools.
-Supports remote proxy mode via REMOTE_SSE_URL for shared server access.
+Supports remote proxy mode via REMOTE_MCP_URL for shared server access.
+Run over stdio (default), or see --help for --http / --https.
 """
 
+<% include "_partials/python_runtime.py.j2" %>
+
 import json
-import logging
-import os
-from pathlib import Path
+from typing import Any
 
-from dotenv import load_dotenv
-from fastmcp import FastMCP
-
-# ── Credential loading (DOTENV_PATH pattern) ──────────────────────
-_pkg_dir = Path(__file__).resolve().parent.parent.parent
-_dotenv_path = os.getenv("DOTENV_PATH", "")
-
-if _dotenv_path and Path(_dotenv_path).is_file():
-    load_dotenv(Path(_dotenv_path))
-else:
-    for _candidate in [Path.cwd() / ".env", _pkg_dir / ".env"]:
-        if _candidate.is_file():
-            load_dotenv(_candidate)
-            break
-    else:
-        load_dotenv()
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-)
-log = logging.getLogger(__name__)
-
-# ── Remote proxy mode ─────────────────────────────────────────────
-# When REMOTE_SSE_URL is set, tool calls are forwarded to a remote MCP
-# server via SSE. This lets the server start instantly (tools register)
-# even when off network — connection is attempted lazily per tool call.
-
-_REMOTE_SSE_URL = os.getenv("REMOTE_SSE_URL")
+from mcp.server.mcpserver import MCPServer
 
 _NOT_CONFIGURED_MSG = (
-    "**<< service_name >> not configured.** Run the installer to set up credentials:\n"
-    "```\n"
-    "curl -fsSL https://raw.githubusercontent.com/<< github_repo_url | replace('https://github.com/', '') >>/main/install-<< project_slug >> | bash\n"
-    "```\n"
+    "**<< service_name >> not configured.** Add credentials to the .env file "
+    "(see .env.example), or set REMOTE_MCP_URL to use a shared server."
 )
-
-_REMOTE_UNREACHABLE_MSG = (
-    "**Cannot reach the remote << project_name >> server.** Check your network connection and try again.\n\n"
-    "_If you need offline access, re-run the installer and choose Local mode "
-    "with your own credentials._"
-)
-
-
-async def _call_remote(tool_name: str, arguments: dict) -> str:
-    """Forward a tool call to the remote MCP server via SSE."""
-    from mcp.client.sse import sse_client
-    from mcp import ClientSession
-
-    try:
-        async with sse_client(url=_REMOTE_SSE_URL) as (read_stream, write_stream):
-            async with ClientSession(read_stream, write_stream) as session:
-                await session.initialize()
-                result = await session.call_tool(tool_name, arguments)
-                if result.content:
-                    parts = [
-                        block.text for block in result.content
-                        if hasattr(block, "text")
-                    ]
-                    return "\n".join(parts) if parts else "No results."
-                return "No results returned."
-    except Exception as e:
-        msg = str(e).lower()
-        if any(k in msg for k in [
-            "nodename", "connecterror", "connect error",
-            "timed out", "connection refused", "unreachable",
-            "name or service not known", "no route to host",
-        ]):
-            return _REMOTE_UNREACHABLE_MSG
-        return f"**Remote query failed:** {type(e).__name__}: {e}"
 
 
 def _friendly_error(source: str, e: Exception) -> str:
@@ -127,7 +64,7 @@ def _get_connector():
 
 # ── MCP Server ────────────────────────────────────────────────────
 
-mcp = FastMCP(
+mcp = MCPServer(
     "<< project_name >>",
     instructions="Interact with << service_name >> via its API. "
     "Use these tools to perform operations on << service_name >>.",
@@ -136,23 +73,29 @@ mcp = FastMCP(
 <% for tool in tools %>
 
 @mcp.tool()
-async def << tool.name >>(**kwargs) -> str:
-    """<< tool.description >>"""
+async def << tool.name >>(params: dict[str, Any] | None = None) -> str:
+    """<< tool.description >>
+
+    Args:
+        params: Request parameters. TODO: replace with typed arguments
+            named exactly as in the OpenAPI spec.
+    """
+    params = params or {}
     if not _local_configured():
-        if _REMOTE_SSE_URL:
-            return await _call_remote("<< tool.name >>", kwargs)
+        if _REMOTE_URL:
+            return await _call_remote("<< tool.name >>", {"params": params})
         return _NOT_CONFIGURED_MSG
     try:
-        result = _get_connector().<< tool.name >>(**kwargs)
+        result = _get_connector().<< tool.name >>(**params)
         return json.dumps(result, indent=2, default=str)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return _friendly_error("<< service_name >>", e)
 
 <% endfor %>
 
 def main():
     """CLI entrypoint for << project_slug >>-mcp."""
-    mcp.run()
+    run_cli(mcp)
 
 
 if __name__ == "__main__":

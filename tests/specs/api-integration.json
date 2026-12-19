@@ -1,0 +1,3 @@
+{"project_type": "api-integration", "project_name": "Smoke API", "service_name": "Acme",
+ "base_url": "https://api.example.com", "auth_method": "bearer",
+ "tools": [{"name": "list_items", "description": "List items"}, {"name": "get_item", "description": "Get one item"}]}

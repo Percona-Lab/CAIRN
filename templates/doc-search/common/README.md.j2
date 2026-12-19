@@ -8,7 +8,7 @@
 |------|-----------|
 | Claude Desktop | MCP (auto-configured by installer) |
 | Claude Code | MCP (auto-configured by installer) |
-| Cursor | MCP config |
+| OpenAI Codex, GitHub Copilot, Cursor | MCP config (installer asks; see below) |
 | Windsurf | MCP config |
 | Any MCP client | `<< package_name >>.mcp_server` |
 | Any HTTP client | REST API on port 8000 |
@@ -41,21 +41,7 @@ The installer will:
 | **<< stack.name >>** | <% for source in stack.sources %>`<< source.slug >>`<% if not loop.last %>, <% endif %><% endfor %> |
 <% endfor %>
 
-## Manual MCP configuration
-
-If the installer didn't auto-configure your client, add this to your MCP config:
-
-```json
-{
-  "<< project_slug >>": {
-    "command": "/path/to/<< project_slug >>/.venv/bin/python",
-    "args": ["-m", "<< package_name >>.mcp_server"],
-    "env": {
-      "DOTENV_PATH": "/path/to/<< project_slug >>/.env"
-    }
-  }
-}
-```
+<% include "_partials/readme_clients.md.j2" %>
 
 ## Keeping docs up to date
 
