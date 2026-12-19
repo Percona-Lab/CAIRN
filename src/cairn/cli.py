@@ -1,12 +1,12 @@
 """CAIRN CLI — scaffold production-ready MCP server projects."""
 
-import sys
+import json
 from pathlib import Path
 
 import click
 
 from cairn import __version__
-from cairn.prompts import run_prompts, c, info, error, BOLD
+from cairn.prompts import run_prompts, complete_config, error
 from cairn.scaffold import scaffold
 
 
@@ -24,13 +24,26 @@ def main():
     default=None,
     help="Output directory (defaults to ./<project-slug>)",
 )
-def init(output: str | None):
-    """Create a new MCP server project interactively."""
-    try:
-        config = run_prompts()
-    except (KeyboardInterrupt, SystemExit):
-        print()
-        raise SystemExit(1)
+@click.option(
+    "--config", "config_file",
+    type=click.Path(exists=True, dir_okay=False),
+    default=None,
+    help="JSON project spec. Skips all prompts (for CI and AI agents).",
+)
+def init(output: str | None, config_file: str | None):
+    """Create a new MCP server project (interactive, or from --config)."""
+    if config_file:
+        try:
+            config = complete_config(json.loads(Path(config_file).read_text()))
+        except (ValueError, KeyError) as e:
+            error(f"Invalid spec {config_file}: {e}")
+            raise SystemExit(2)
+    else:
+        try:
+            config = run_prompts()
+        except (KeyboardInterrupt, SystemExit):
+            print()
+            raise SystemExit(1)
 
     output_dir = Path(output) if output else Path.cwd() / config["project_slug"]
     output_dir = output_dir.resolve()

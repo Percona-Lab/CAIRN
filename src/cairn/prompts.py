@@ -275,6 +275,62 @@ def _to_package_name(slug: str) -> str:
     return slug.replace("-", "_")
 
 
+def complete_config(spec: dict) -> dict:
+    """Fill in derived fields for a non-interactive project spec.
+
+    Only ``project_type`` and ``project_name`` are required. Everything
+    else gets the same defaults the interactive prompts use.
+    """
+    types = [t[0] for t in PROJECT_TYPES]
+    project_type = spec.get("project_type")
+    if project_type not in types:
+        raise ValueError(f"project_type must be one of {types}, got {project_type!r}")
+    if not spec.get("project_name"):
+        raise ValueError("project_name is required")
+
+    config = dict(spec)
+    name = config["project_name"]
+    config.setdefault("project_slug", _slugify(name))
+    config.setdefault("package_name", _to_package_name(config["project_slug"]))
+    config.setdefault("description", f"MCP server for {name}")
+    config.setdefault("language", "python")
+    if config["language"] not in ("python", "nodejs"):
+        raise ValueError("language must be 'python' or 'nodejs'")
+    config.setdefault("github_repo_url", f"https://github.com/YOUR_ORG/{config['project_slug']}")
+    config.setdefault("author", "")
+    config.setdefault("license", "MIT")
+
+    if project_type == "api-integration":
+        service_name = config.setdefault("service_name", "MyService")
+        config.setdefault("service_slug", re.sub(r"[^a-z0-9]+", "_", service_name.lower()).strip("_"))
+        config.setdefault("base_url", "https://api.example.com")
+        config.setdefault("auth_method", "bearer")
+        if config["auth_method"] not in ("bearer", "basic", "oauth2", "custom"):
+            raise ValueError("auth_method must be bearer, basic, oauth2 or custom")
+        config.setdefault("tools", [
+            {"name": "list_items", "description": f"List items from {service_name}"},
+            {"name": "get_item", "description": f"Get a single item from {service_name} by ID"},
+        ])
+        for tool in config["tools"]:
+            if not re.fullmatch(r"[a-z_][a-z0-9_]*", tool.get("name", "")):
+                raise ValueError(f"tool name must be snake_case: {tool.get('name')!r}")
+            tool.setdefault("description", f"TODO: describe {tool['name']}")
+    elif project_type == "doc-search":
+        config.setdefault("stacks", [{
+            "name": "Documentation",
+            "sources": [{"slug": "example/docs", "name": "Example Docs",
+                         "keywords": ["docs"], "fallback_doc_count": 50}],
+        }])
+        for stack in config["stacks"]:
+            for src in stack["sources"]:
+                src.setdefault("name", src["slug"].split("/")[-1])
+                src.setdefault("keywords", [])
+                src.setdefault("fallback_doc_count", 100)
+        config["all_sources"] = [s for st in config["stacks"] for s in st["sources"]]
+        config.setdefault("refresh_days", 7)
+    return config
+
+
 def run_prompts() -> dict:
     """Run the full interactive prompt flow. Returns project config dict."""
     print()
