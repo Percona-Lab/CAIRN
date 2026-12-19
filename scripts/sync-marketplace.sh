@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy the CAIRN skill and plugin manifest into a Percona-Lab/claude-plugins
+# Copy the CAIRN skill, plugin manifest and README into a Percona-Lab/claude-plugins
 # checkout, or check that checkout for drift.
 #
 #   scripts/sync-marketplace.sh /path/to/claude-plugins          # copy, then review and commit there
@@ -26,6 +26,7 @@ if (( check )); then
   status=0
   diff -r "$src/skills/cairn" "$dest/skills/cairn" || status=1
   diff "$src/.claude-plugin/plugin.json" "$dest/.claude-plugin/plugin.json" || status=1
+  diff "$src/README.md" "$dest/README.md" || status=1
   if (( status == 0 )); then echo "marketplace copy is in sync"; fi
   exit $status
 fi
@@ -34,4 +35,5 @@ mkdir -p "$dest/skills" "$dest/.claude-plugin"
 # rsync --delete keeps the copy exact (files removed here are removed there).
 rsync -a --delete "$src/skills/cairn/" "$dest/skills/cairn/"
 cp "$src/.claude-plugin/plugin.json" "$dest/.claude-plugin/plugin.json"
-echo "Copied skills/cairn and plugin.json into $dest. Review with 'git -C $dest_repo diff' and commit there."
+cp "$src/README.md" "$dest/README.md"
+echo "Copied skills/cairn, plugin.json and README.md into $dest. Review with 'git -C $dest_repo diff' and commit there."

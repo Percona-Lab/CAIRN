@@ -56,7 +56,8 @@ client's current docs before changing anything.
   scaffolds every project type in Python and Node, installs dependencies,
   starts the server over stdio, runs `initialize` and `tools/list`, and calls a
   tool. The Python starter is also tested over HTTP with a bearer token.
-- `scripts/sync-marketplace.sh` copies the skill into a Percona-Lab/claude-plugins
+- `scripts/build_release.sh` builds the release files into `dist/` and publishes nothing.
+- `scripts/sync-marketplace.sh` copies the skill and README into a Percona-Lab/claude-plugins
   checkout, or checks it for drift with `--check`.
 - README snippet for a repo's `AGENTS.md` / `CLAUDE.md`.
 
