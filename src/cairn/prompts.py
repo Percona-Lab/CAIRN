@@ -355,11 +355,11 @@ def run_prompts() -> dict:
     # Language
     print(f"\n{c(BOLD, 'Language')}")
     if project_type == "api-integration":
-        lang_options = ["Python (FastMCP)", "Node.js (@modelcontextprotocol/sdk)"]
+        lang_options = ["Python (official MCP SDK)", "Node.js (@modelcontextprotocol/sdk)"]
     elif project_type == "doc-search":
-        lang_options = ["Python (FastMCP + ChromaDB)", "Node.js (@modelcontextprotocol/sdk + ChromaDB)"]
+        lang_options = ["Python (MCP SDK + ChromaDB)", "Node.js (@modelcontextprotocol/sdk + ChromaDB)"]
     else:
-        lang_options = ["Python (FastMCP)", "Node.js (@modelcontextprotocol/sdk)"]
+        lang_options = ["Python (official MCP SDK)", "Node.js (@modelcontextprotocol/sdk)"]
     lang_idx = ask_choice("Language", lang_options, default=0)
     language = "python" if lang_idx == 0 else "nodejs"
 
