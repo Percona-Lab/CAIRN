@@ -535,23 +535,6 @@ def write_env(install_dir: Path, selected_repos: list, refresh_days: int) -> Non
 # Step 11: AI client configuration
 # ---------------------------------------------------------------------------
 
-def get_claude_desktop_config_path() -> Path | None:
-    system = platform.system()
-    if system == "Darwin":
-        return Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
-    elif system == "Linux":
-        return Path.home() / ".config" / "Claude" / "claude_desktop_config.json"
-    elif system == "Windows":
-        appdata = os.environ.get("APPDATA", "")
-        if appdata:
-            return Path(appdata) / "Claude" / "claude_desktop_config.json"
-    return None
-
-
-def get_claude_code_settings_path() -> Path:
-    return Path.home() / ".claude" / "settings.json"
-
-
 def resolve_command_path(command: str) -> str:
     """Find the full absolute path to a command binary.
 
@@ -607,93 +590,7 @@ def build_mcp_entry(install_dir: Path) -> dict:
 <% endif %>
 
 
-def configure_claude_desktop(config_path: Path, install_dir: Path) -> bool:
-    """Configure Claude Desktop. Returns True if configured."""
-    if not config_path.parent.exists():
-        if not ask_yn(
-            f"Claude Desktop config dir not found at {config_path.parent}.\n  Configure anyway?",
-            default=False,
-        ):
-            return False
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Load existing config or start fresh
-    config = {}
-    if config_path.exists():
-        try:
-            config = json.loads(config_path.read_text())
-        except json.JSONDecodeError:
-            warn(f"Could not parse {config_path}.")
-            if not ask_yn(f"Overwrite {config_path}?", default=False):
-                return False
-
-    config.setdefault("mcpServers", {})
-    config["mcpServers"]["<< project_slug >>"] = build_mcp_entry(install_dir)
-
-    config_path.write_text(json.dumps(config, indent=2) + "\n")
-    info(f"Configured Claude Desktop: {config_path}")
-    return True
-
-
-def configure_claude_code(config_path: Path, install_dir: Path) -> bool:
-    """Configure Claude Code (settings.json). Returns True if configured."""
-    if not config_path.parent.exists():
-        if not ask_yn(
-            f"Claude Code config dir not found at {config_path.parent}.\n  Configure anyway?",
-            default=False,
-        ):
-            return False
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-
-    config = {}
-    if config_path.exists():
-        try:
-            config = json.loads(config_path.read_text())
-        except json.JSONDecodeError:
-            warn(f"Could not parse {config_path}.")
-            if not ask_yn(f"Overwrite {config_path}?", default=False):
-                return False
-
-    config.setdefault("mcpServers", {})
-    config["mcpServers"]["<< project_slug >>"] = build_mcp_entry(install_dir)
-
-    config_path.write_text(json.dumps(config, indent=2) + "\n")
-    info(f"Configured Claude Code: {config_path}")
-    return True
-
-
-def configure_ai_clients(install_dir: Path) -> bool:
-    """Configure all detected AI clients. Returns True if any were configured."""
-    print(c(BOLD, "Configuring AI clients..."))
-    any_configured = False
-
-    # Claude Desktop
-    desktop_path = get_claude_desktop_config_path()
-    if desktop_path is not None:
-        if desktop_path.parent.exists():
-            info("Claude Desktop detected - auto-configuring...")
-            if configure_claude_desktop(desktop_path, install_dir):
-                any_configured = True
-        else:
-            print(f"  {DIM}Claude Desktop not detected ({desktop_path.parent}){NC}")
-            if ask_yn("Configure Claude Desktop MCP anyway?", default=False):
-                if configure_claude_desktop(desktop_path, install_dir):
-                    any_configured = True
-
-    # Claude Code — settings.json (read by Claude Code at runtime)
-    code_settings_path = get_claude_code_settings_path()
-    if code_settings_path.parent.exists():
-        info("Claude Code detected - auto-configuring settings.json...")
-        if configure_claude_code(code_settings_path, install_dir):
-            any_configured = True
-    else:
-        print(f"  {DIM}Claude Code not detected ({code_settings_path.parent}){NC}")
-        if ask_yn("Configure Claude Code MCP anyway?", default=False):
-            if configure_claude_code(code_settings_path, install_dir):
-                any_configured = True
-
-    print()
-    return any_configured
+<% include "_partials/client_config.py.j2" %>
 
 # ---------------------------------------------------------------------------
 # Step 12: Ingestion
@@ -772,7 +669,7 @@ def print_done(any_clients_configured: bool) -> None:
     print(c(BOLD, "=" * 60))
     print()
     if any_clients_configured:
-        print(f"  {YELLOW}Restart your AI assistant (Claude Desktop / Claude Code){NC}")
+        print(f"  {YELLOW}Restart your AI assistants (Claude Desktop, Codex, VS Code, Cursor){NC}")
         print("  for the << project_name >> MCP server to take effect.")
         print()
     print("  The << project_slug >> MCP server is ready to use.")
@@ -825,7 +722,7 @@ def main() -> None:
     write_env(install_dir, selected_repos, refresh_days)
 
     # Step 11: AI clients
-    any_configured = configure_ai_clients(install_dir)
+    any_configured = configure_ai_clients(build_mcp_entry(install_dir))
 
     # Step 12: Ingestion
     run_ingestion(install_dir, selected_repos, existing_repos, md_counts)
