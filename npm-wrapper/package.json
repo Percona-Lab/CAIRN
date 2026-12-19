@@ -1,19 +1,20 @@
 {
   "name": "easymcp",
-  "version": "0.1.0",
-  "description": "Scaffold production-ready MCP servers with polished cross-platform installers",
+  "version": "0.4.0",
+  "description": "CAIRN: scaffold production-ready MCP servers (wrapper for the Python CLI)",
   "keywords": ["mcp", "model-context-protocol", "scaffolding", "cli", "ai-tools"],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Percona-Lab/easymcp.git",
+    "url": "https://github.com/Percona-Lab/CAIRN.git",
     "directory": "npm-wrapper"
   },
-  "homepage": "https://github.com/Percona-Lab/easymcp",
-  "bugs": "https://github.com/Percona-Lab/easymcp/issues",
+  "homepage": "https://github.com/Percona-Lab/CAIRN",
+  "bugs": "https://github.com/Percona-Lab/CAIRN/issues",
   "bin": {
     "easymcp": "bin/easymcp.js"
   },
+  "type": "module",
   "files": [
     "bin/easymcp.js"
   ],
