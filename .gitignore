@@ -10,3 +10,6 @@ venv/
 .mypy_cache/
 .pytest_cache/
 .claude/
+
+# claude plugin eval output
+evals/results/
